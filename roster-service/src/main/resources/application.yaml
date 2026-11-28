@@ -6,9 +6,13 @@ spring:
     import: optional:file:../.env[.properties]
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/roster_db
+    url: jdbc:postgresql://localhost:5432/${ROSTER_DB_NAME}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
 
   jpa:
     hibernate:
