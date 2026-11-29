@@ -1,6 +1,8 @@
 package com.smartrostering.workforce_service.service;
 
 
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -18,43 +20,58 @@ import com.smartrostering.workforce_service.repository.EmployeeRepository;
 @Service
 @Transactional
 public class EmployeeService {
+    private static final String EMAIL_UNIQUE_INDEX = "uq_employee_business_email";   // created in V4
+
     private final EmployeeRepository repo;
     public EmployeeService(EmployeeRepository repo) { this.repo = repo; }
 
-    public EmployeeResponse create(EmployeeRequest req) {
+    public EmployeeResponse createEmployee(EmployeeRequest req) {
         if (repo.existsByBusinessIdAndEmailIgnoreCase(req.businessId(), req.email()))
-            throw new ConflictException("Email already used in this business");
-        Employee e = new Employee();
-        apply(e, req);
-        return EmployeeResponse.from(repo.save(e));
+            throw emailConflict();
+        Employee emp = new Employee();
+        apply(emp, req);
+        return EmployeeResponse.from(save(emp));
     }
 
     @Transactional(readOnly = true)
-    public EmployeeResponse get(Long id) { return EmployeeResponse.from(find(id)); }
+    public EmployeeResponse getEmployee(Long id) { return EmployeeResponse.from(findEmployeebyId(id)); }
 
     @Transactional(readOnly = true)
-    public Page<EmployeeResponse> list(Long businessId, Pageable p) {
-        return repo.findByBusinessId(businessId, p).map(EmployeeResponse::from);
+    public Page<EmployeeResponse> listEmployee(Long businessId, boolean active, Pageable p) {
+        return repo.findByBusinessIdAndActive(businessId, active, p).map(EmployeeResponse::from);
     }
 
-    public EmployeeResponse update(Long id, EmployeeRequest req) {
-        Employee e = find(id);
-        if (!e.getEmail().equalsIgnoreCase(req.email())
-                && repo.existsByBusinessIdAndEmailIgnoreCase(req.businessId(), req.email()))
-            throw new ConflictException("Email already used in this business");
-        apply(e, req);
-        return EmployeeResponse.from(e);          // dirty checking saves on commit
+    public EmployeeResponse updateEmployee(Long id, EmployeeRequest req) {
+        Employee emp = findEmployeebyId(id);
+        if (repo.existsByBusinessIdAndEmailIgnoreCaseAndIdNot(req.businessId(), req.email(), id))
+            throw emailConflict();
+        apply(emp, req);
+        return EmployeeResponse.from(save(emp));
     }
 
-    public void deactivate(Long id) { find(id).setActive(false); }   // soft delete
+    public void deactivate(Long id) { findEmployeebyId(id).setActive(false); }   // soft delete
 
-    private Employee find(Long id) {
+    private Employee findEmployeebyId(Long id) {
         return repo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Employee", id));
     }
-    private void apply(Employee e, EmployeeRequest r) {
-        e.setBusinessId(r.businessId()); e.setFullName(r.fullName()); e.setEmail(r.email());
-        e.setEmploymentType(r.employmentType()); e.setDateOfBirth(r.dateOfBirth());
-        e.setStartDate(r.startDate()); e.setBaseHourlyRate(r.baseHourlyRate());
-        e.setMaxWeeklyHours(r.maxWeeklyHours());
+    // Flushes now so @PreUpdate has run, and so a simultaneous duplicate becomes a 409 instead of a 500
+    private Employee save(Employee emp) {
+        try {
+            return repo.saveAndFlush(emp);
+        } catch (DataIntegrityViolationException ex) {
+            if (ex.getCause() instanceof ConstraintViolationException cve
+                    && EMAIL_UNIQUE_INDEX.equals(cve.getConstraintName()))
+                throw emailConflict();
+            throw ex;
+        }
+    }
+    private static ConflictException emailConflict() {
+        return new ConflictException("Email already used in this business");
+    }
+    private void apply(Employee emp, EmployeeRequest r) {
+        emp.setBusinessId(r.businessId()); emp.setFullName(r.fullName()); emp.setEmail(r.email());
+        emp.setEmploymentType(r.employmentType()); emp.setDateOfBirth(r.dateOfBirth());
+        emp.setStartDate(r.startDate()); emp.setBaseHourlyRate(r.baseHourlyRate());
+        emp.setMaxWeeklyHours(r.maxWeeklyHours());
     }
 }

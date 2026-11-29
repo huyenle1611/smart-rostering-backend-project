@@ -29,25 +29,26 @@ public class EmployeeController {
     public EmployeeController(EmployeeService service) { this.service = service; }
 
     @PostMapping
-    ResponseEntity<EmployeeResponse> create(@Valid @RequestBody EmployeeRequest req) {
-        EmployeeResponse body = service.create(req);
+    public ResponseEntity<EmployeeResponse> createEmployee(@Valid @RequestBody EmployeeRequest req) {
+        EmployeeResponse body = service.createEmployee(req);
         return ResponseEntity.created(URI.create("/employees/" + body.id())).body(body);
     }
 
     @GetMapping("/{id}")
-    EmployeeResponse get(@PathVariable Long id) { return service.get(id); }
+    public EmployeeResponse getEmployeeById(@PathVariable Long id) { return service.getEmployee(id); }
 
     @GetMapping
-    Page<EmployeeResponse> list(@RequestParam Long businessId, Pageable pageable) {
-        return service.list(businessId, pageable);
+    public Page<EmployeeResponse> listEmployeeInfo(@RequestParam Long businessId,
+            @RequestParam(defaultValue = "true") boolean active, Pageable pageable) {
+        return service.listEmployee(businessId, active, pageable);
     }
 
     @PutMapping("/{id}")
-    EmployeeResponse update(@PathVariable Long id, @Valid @RequestBody EmployeeRequest req) {
-        return service.update(id, req);
+    public EmployeeResponse updateEmployee(@PathVariable Long id, @Valid @RequestBody EmployeeRequest req) {
+        return service.updateEmployee(id, req);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable Long id) { service.deactivate(id); }
+    public void delete(@PathVariable Long id) { service.deactivate(id); }
 }

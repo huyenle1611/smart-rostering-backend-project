@@ -3,6 +3,8 @@ package com.smartrostering.workforce_service.entity;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 
 import com.smartrostering.workforce_service.entity.enums.EmploymentType;
 
@@ -13,6 +15,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.Getter;
@@ -56,15 +59,26 @@ public class Employee {
     @Column(nullable = false)
     private Boolean active = true;
 
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
-    @Column(name = "updated_at", insertable = false)
+    @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-    @PreUpdate 
-    void onUpdate() {
-        this.updatedAt = OffsetDateTime.now();
+    @PrePersist
+    void onCreate() {
+        OffsetDateTime now = now();
+        this.createdAt = now;
+        this.updatedAt = now;
     }
-    
+    @PreUpdate
+    void onUpdate() {
+        this.updatedAt = now();
+    }
+
+    // PostgreSQL stores microseconds, so drop anything finer to match what is read back
+    private static OffsetDateTime now() {
+        return OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+    }
+
 }

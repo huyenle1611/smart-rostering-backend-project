@@ -11,7 +11,7 @@ public record EmployeeResponse(
     Long id, Long businessId, String fullName, String email,
     EmploymentType employmentType, LocalDate dateOfBirth, LocalDate startDate,
     BigDecimal baseHourlyRate, Integer maxWeeklyHours, Boolean active,
-    OffsetDateTime createAt, OffsetDateTime updateAt) {
+    OffsetDateTime createdAt, OffsetDateTime updatedAt) {
 
     public static EmployeeResponse from(Employee e) {
         return new EmployeeResponse(e.getId(), e.getBusinessId(), e.getFullName(), e.getEmail(),
