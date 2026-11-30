@@ -1,12 +1,30 @@
 package com.smartrostering.workforce_service.entity;
 
-import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+
+import com.smartrostering.workforce_service.entity.enums.EmploymentType;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "employee")
+@Getter  @Setter @NoArgsConstructor 
 public class Employee {
 
     @Id
@@ -22,8 +40,9 @@ public class Employee {
     @Column(nullable = false)
     private String email;
 
-    @Column(name = "employment_type", nullable = false)
-    private String employmentType;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "employment_type", nullable = false, length = 20)
+    private EmploymentType employmentType;
 
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
@@ -40,105 +59,26 @@ public class Employee {
     @Column(nullable = false)
     private Boolean active = true;
 
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
-    @Column(name = "updated_at", insertable = false)
+    @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-    public Long getId() {
-        return id;
+    @PrePersist
+    void onCreate() {
+        OffsetDateTime now = now();
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+    @PreUpdate
+    void onUpdate() {
+        this.updatedAt = now();
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    // PostgreSQL stores microseconds, so drop anything finer to match what is read back
+    private static OffsetDateTime now() {
+        return OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
     }
 
-    public Long getBusinessId() {
-        return businessId;
-    }
-
-    public void setBusinessId(Long businessId) {
-        this.businessId = businessId;
-    }
-
-    public String getFullName() {
-        return fullName;
-    }
-
-    public void setFullName(String fullName) {
-        this.fullName = fullName;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getEmploymentType() {
-        return employmentType;
-    }
-
-    public void setEmploymentType(String employmentType) {
-        this.employmentType = employmentType;
-    }
-
-    public LocalDate getDateOfBirth() {
-        return dateOfBirth;
-    }
-
-    public void setDateOfBirth(LocalDate dateOfBirth) {
-        this.dateOfBirth = dateOfBirth;
-    }
-
-    public LocalDate getStartDate() {
-        return startDate;
-    }
-
-    public void setStartDate(LocalDate startDate) {
-        this.startDate = startDate;
-    }
-
-    public BigDecimal getBaseHourlyRate() {
-        return baseHourlyRate;
-    }
-
-    public void setBaseHourlyRate(BigDecimal baseHourlyRate) {
-        this.baseHourlyRate = baseHourlyRate;
-    }
-
-    public Integer getMaxWeeklyHours() {
-        return maxWeeklyHours;
-    }
-
-    public void setMaxWeeklyHours(Integer maxWeeklyHours) {
-        this.maxWeeklyHours = maxWeeklyHours;
-    }
-
-    public Boolean getActive() {
-        return active;
-    }
-
-    public void setActive(Boolean active) {
-        this.active = active;
-    }
-
-    public OffsetDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(OffsetDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public OffsetDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(OffsetDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
 }
